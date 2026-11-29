@@ -1,0 +1,15 @@
+{
+  "name": "my-watchlist",
+  "version": "2.0.0",
+  "description": "Modular Gunpla & bookstore new-arrival tracker powered by GitHub Pages and GitHub Actions.",
+  "private": true,
+  "scripts": {
+    "scrape": "node scraper.js",
+    "inspect": "node inspector.js"
+  },
+  "dependencies": {
+    "puppeteer": "^22.15.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2"
+  }
+}

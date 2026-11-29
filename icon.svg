@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="myWatchlist Icon">
+  <defs>
+    <clipPath id="squircle">
+      <rect x="0" y="0" width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#squircle)">
+    <!-- Diagonal Split Background: Crimson Red (Model Kits) & Sky Blue (Bookstores) -->
+    <polygon points="0,0 512,0 0,512" fill="#DC2626"/>
+    <polygon points="512,0 512,512 0,512" fill="#0284C7"/>
+
+    <!-- Minimalist Gundam V-Fin Crest (Top-Left, White) -->
+    <g fill="#FFFFFF">
+      <!-- Outer V-Fin Wings -->
+      <polygon points="154,196 52,88 154,148 256,88"/>
+      <!-- Center Crest Jewel -->
+      <polygon points="154,132 174,164 154,212 134,164"/>
+    </g>
+
+    <!-- Minimalist Open Book (Bottom-Right, White) -->
+    <g fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Left Page -->
+      <path d="M358,314 C336,304 306,304 282,314 L282,406 C306,396 336,396 358,406 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+      <!-- Right Page -->
+      <path d="M358,314 C380,304 410,304 434,314 L434,406 C410,396 380,396 358,406 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
+      <!-- Center Spine Cutout -->
+      <line x1="358" y1="312" x2="358" y2="408" stroke="#0284C7" stroke-width="14"/>
+      <!-- Outer Book Cover Base -->
+      <path d="M266,326 L266,420 C296,410 330,412 358,424 C386,412 420,410 450,420 L450,326" stroke="#FFFFFF" stroke-width="16"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>myWatchlist</title>
+    <meta name="description" content="Personal Gunpla model kit and bookstore new-arrival tracker.">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="myWatchlist">
+
+    <!-- Icons: Browser Tab, Bookmark, iOS & Android Home Screen Shortcuts -->
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.json">
+
+    <!-- Modular Stylesheets -->
+    <link rel="stylesheet" href="variables.css">
+    <link rel="stylesheet" href="layout.css">
+    <link rel="stylesheet" href="components.css">
+</head>
+<body>
+    <!-- Top App Bar -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <img src="icon.svg" alt="myWatchlist" class="brand-icon" width="34" height="34">
+                <div class="brand-text">
+                    <h1 class="brand-title">myWatchlist</h1>
+                    <span class="brand-subtitle">Gunpla &amp; Bookstore Tracker</span>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <span id="sync-status-pill" class="status-pill status-local" title="GitHub Sync Status">
+                    <span class="status-dot"></span>
+                    <span id="sync-status-text">Local Mode</span>
+                </span>
+                <button id="btn-run-scrape" class="btn btn-primary btn-sm" type="button" title="Trigger monitor.yml on GitHub Actions">
+                    Run Scrape
+                </button>
+            </div>
+        </div>
+
+        <!-- Primary Tab Navigation -->
+        <nav class="tab-nav" aria-label="Main navigation">
+            <button class="tab-btn active" data-tab="feed" type="button">
+                Feed <span id="nav-feed-count" class="tab-count">0</span>
+            </button>
+            <button class="tab-btn" data-tab="stores" type="button">
+                Stores <span id="nav-stores-count" class="tab-count">0</span>
+            </button>
+            <button class="tab-btn" data-tab="inspector" type="button">
+                Tag Inspector
+            </button>
+            <button class="tab-btn" data-tab="settings" type="button">
+                GitHub Sync
+            </button>
+        </nav>
+    </header>
+
+    <main class="app-main">
+        <!-- ===================== TAB 1: FEED ===================== -->
+        <section id="tab-feed" class="tab-panel active" aria-label="Tracked Items Feed">
+            <!-- Quick Summary Bar -->
+            <div class="stats-bar">
+                <div class="stat-card">
+                    <span class="stat-label">Tracked Items</span>
+                    <strong id="stat-total" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card stat-modelkit">
+                    <span class="stat-label">Model Kits</span>
+                    <strong id="stat-modelkit" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card stat-bookstore">
+                    <span class="stat-label">Bookstores</span>
+                    <strong id="stat-bookstore" class="stat-value">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Latest Capture</span>
+                    <strong id="stat-latest" class="stat-value stat-value-sm">—</strong>
+                </div>
+            </div>
+
+            <!-- Filter & Search Controls -->
+            <div class="panel controls-panel">
+                <div class="category-pills" role="group" aria-label="Filter by category">
+                    <button class="pill-btn active" data-category="all" type="button">All</button>
+                    <button class="pill-btn pill-modelkit" data-category="modelkit" type="button">Model Kits</button>
+                    <button class="pill-btn pill-bookstore" data-category="bookstore" type="button">Bookstores</button>
+                </div>
+
+                <div class="controls-grid">
+                    <div class="form-group">
+                        <label for="store-select">Store</label>
+                        <select id="store-select">
+                            <option value="all">All Stores</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group form-group-grow">
+                        <label for="search-input">Search Titles</label>
+                        <input type="search" id="search-input" placeholder="Search by title, series, grade, or publisher...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sort-select">Sort By</label>
+                        <select id="sort-select">
+                            <option value="newest">Newest First</option>
+                            <option value="oldest">Oldest First</option>
+                            <option value="title-asc">Title (A–Z)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="feed-meta-row">
+                <span id="feed-showing-text" class="muted-text">Loading items...</span>
+                <button id="btn-refresh-feed" class="btn btn-ghost btn-sm" type="button">Refresh Data</button>
+            </div>
+
+            <!-- Items Grid -->
+            <div id="items-container" class="items-grid"></div>
+        </section>
+
+        <!-- ===================== TAB 2: STORES ===================== -->
+        <section id="tab-stores" class="tab-panel" aria-label="Customize Target Websites">
+            <div class="section-header">
+                <div>
+                    <h2>Target Websites</h2>
+                    <p class="muted-text">Customize the stores, categories, and CSS selectors scraped by <code>monitor.yml</code>.</p>
+                </div>
+                <div class="section-actions">
+                    <button id="btn-save-stores-github" class="btn btn-primary" type="button">Save to GitHub</button>
+                    <button id="btn-export-stores" class="btn btn-secondary" type="button">Download JSON</button>
+                    <label class="btn btn-ghost file-btn">
+                        Import JSON
+                        <input id="input-import-stores" type="file" accept=".json,application/json" hidden>
+                    </label>
+                </div>
+            </div>
+
+            <div id="stores-dirty-banner" class="alert-banner alert-warning hidden">
+                <span>You have unsaved store changes. Click <strong>Save to GitHub</strong> to commit <code>stores.json</code> (or download JSON to upload manually).</span>
+            </div>
+
+            <div class="two-col-layout">
+                <!-- Store Add/Edit Form -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3 id="store-form-title">Add Target Website</h3>
+                        <button id="btn-reset-store-form" class="btn btn-ghost btn-sm hidden" type="button">Cancel Edit</button>
+                    </div>
+
+                    <form id="store-form" class="stack-form">
+                        <input type="hidden" id="store-edit-index" value="-1">
+
+                        <div class="form-group">
+                            <label for="store-name">Store Name</label>
+                            <input type="text" id="store-name" placeholder="e.g., Bandai, Hobbyland, Zbfghk" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="store-category">Category</label>
+                            <select id="store-category" required>
+                                <option value="modelkit">Model Kit (Gunpla / Hobby)</option>
+                                <option value="bookstore">Bookstore (Manga / Books)</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="store-url">Target URL</label>
+                            <input type="url" id="store-url" placeholder="https://example.com/new-arrivals" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="store-selector">CSS Selector (Tag to Scrape)</label>
+                            <div class="input-with-btn">
+                                <input type="text" id="store-selector" class="mono-input" placeholder=".product-title or .card__content" required>
+                                <button id="btn-inspect-form-url" class="btn btn-secondary btn-sm" type="button" title="Open URL in Tag Inspector">Inspect</button>
+                            </div>
+                            <span class="field-hint">Not sure which selector to use? Enter the URL and click <strong>Inspect</strong>.</span>
+                        </div>
+
+                        <label class="checkbox-row">
+                            <input type="checkbox" id="store-enabled" checked>
+                            <span>Active (include in scheduled hourly scrapes)</span>
+                        </label>
+
+                        <div class="form-actions">
+                            <button type="submit" id="btn-submit-store" class="btn btn-primary">Add Store</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Configured Stores List -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>Configured Stores</h3>
+                        <span id="stores-summary-badge" class="muted-text">0 active</span>
+                    </div>
+                    <div id="stores-list" class="stores-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================== TAB 3: TAG INSPECTOR ===================== -->
+        <section id="tab-inspector" class="tab-panel" aria-label="Tag Inspector">
+            <div class="section-header">
+                <div>
+                    <h2>Tag Inspector</h2>
+                    <p class="muted-text">Scan any store page via <code>inspect.yml</code> to discover CSS selectors and apply them directly to your store list.</p>
+                </div>
+                <div class="section-actions">
+                    <button id="btn-reload-inspector" class="btn btn-secondary" type="button">Reload Latest Scan</button>
+                </div>
+            </div>
+
+            <!-- Scan Launcher -->
+            <div class="panel">
+                <form id="inspector-form" class="inspector-launcher">
+                    <div class="form-group form-group-grow">
+                        <label for="inspector-url-input">Target Page URL to Inspect</label>
+                        <input type="url" id="inspector-url-input" placeholder="Paste any store or category URL..." required>
+                    </div>
+                    <div class="form-group">
+                        <label for="inspector-preset-select">Or Pick Existing Store</label>
+                        <select id="inspector-preset-select">
+                            <option value="">Choose a store...</option>
+                        </select>
+                    </div>
+                    <div class="form-group inspector-submit-wrap">
+                        <button id="btn-trigger-inspect" class="btn btn-primary" type="submit">Scan on GitHub</button>
+                    </div>
+                </form>
+
+                <!-- Live Workflow Status Banner -->
+                <div id="inspector-status-banner" class="alert-banner alert-info hidden">
+                    <span id="inspector-status-text">Ready to scan.</span>
+                </div>
+            </div>
+
+            <!-- Inspector Results -->
+            <div class="panel">
+                <div class="inspector-results-header">
+                    <div>
+                        <h3>Discovered Selectors</h3>
+                        <p id="inspector-meta" class="muted-text">Loading last scan...</p>
+                    </div>
+                    <div class="inspector-filters">
+                        <input type="search" id="inspector-search" placeholder="Filter by item text or .selector...">
+                    </div>
+                </div>
+
+                <div id="inspector-results" class="inspector-grid"></div>
+            </div>
+        </section>
+
+        <!-- ===================== TAB 4: GITHUB SYNC SETTINGS ===================== -->
+        <section id="tab-settings" class="tab-panel" aria-label="GitHub Sync Settings">
+            <div class="section-header">
+                <div>
+                    <h2>GitHub Sync Settings</h2>
+                    <p class="muted-text">Connect a Fine-Grained Personal Access Token stored only in this browser to save <code>stores.json</code> and trigger workflows directly.</p>
+                </div>
+            </div>
+
+            <div class="two-col-layout">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>Repository &amp; Token</h3>
+                    </div>
+
+                    <form id="settings-form" class="stack-form">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="gh-owner">GitHub Username / Owner</label>
+                                <input type="text" id="gh-owner" placeholder="your-username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="gh-repo">Repository Name</label>
+                                <input type="text" id="gh-repo" placeholder="myWatchlist" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="gh-branch">Default Branch</label>
+                            <input type="text" id="gh-branch" placeholder="main" value="main" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="gh-token">Fine-Grained Personal Access Token</label>
+                            <div class="input-with-btn">
+                                <input type="password" id="gh-token" class="mono-input" placeholder="github_pat_..." autocomplete="off">
+                                <button id="btn-toggle-token" class="btn btn-ghost btn-sm" type="button">Show</button>
+                            </div>
+                            <span class="field-hint">Saved strictly in your browser's <code>localStorage</code> and only sent to <code>api.github.com</code>.</span>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">Save Settings</button>
+                            <button id="btn-test-github" type="button" class="btn btn-secondary">Test Connection</button>
+                            <button id="btn-clear-github" type="button" class="btn btn-danger-ghost">Clear Token</button>
+                        </div>
+                    </form>
+
+                    <div id="settings-test-result" class="alert-banner hidden"></div>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>How to Create a Token (2 Minutes)</h3>
+                    </div>
+                    <ol class="setup-steps">
+                        <li>Open GitHub &rarr; <strong>Settings &rarr; Developer settings &rarr; Personal access tokens &rarr; Fine-grained tokens</strong>.</li>
+                        <li>Click <strong>Generate new token</strong> and restrict <strong>Repository access</strong> to <em>Only select repositories</em> (pick this repo).</li>
+                        <li>Under <strong>Repository permissions</strong>, enable:
+                            <ul>
+                                <li><strong>Contents</strong>: <code>Read and write</code> (to save <code>stores.json</code>)</li>
+                                <li><strong>Actions</strong>: <code>Read and write</code> (to trigger <code>inspect.yml</code> &amp; <code>monitor.yml</code>)</li>
+                            </ul>
+                        </li>
+                        <li>Copy the token, paste it here, and click <strong>Save Settings</strong> &rarr; <strong>Test Connection</strong>.</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Modular ES Modules (Separated by Function) -->
+    <script type="module" src="main.js"></script>
+</body>
+</html>
