@@ -4,6 +4,7 @@ import { escapeHtml, formatCaptureTime, showToast } from './utils.js';
 const UI_PREFS_KEY = 'myWatchlist.feedUiPrefs.v1';
 
 let allItems = [];
+let runStatus = null;
 let activeCategory = 'all';
 let getStoresFn = () => [];
 let uiPrefs = {
@@ -119,6 +120,12 @@ function updateStats(categoryMap) {
 
     const latestTs = allItems.length > 0 ? allItems[0].dateFound : null;
     document.getElementById('stat-latest').textContent = latestTs ? formatCaptureTime(latestTs) : '—';
+
+    const lastRunEl = document.getElementById('stat-last-run');
+    if (lastRunEl) {
+        const lastRunTs = runStatus && runStatus.lastRunAt ? runStatus.lastRunAt : null;
+        lastRunEl.textContent = lastRunTs ? formatCaptureTime(lastRunTs) : '—';
+    }
 }
 
 export function renderFeed() {
@@ -156,7 +163,7 @@ export function renderFeed() {
 
     if (filtered.length === 0) {
         container.innerHTML = allItems.length === 0
-            ? `<div class="empty-state">No tracked items in <code>data.json</code> yet. Tap <strong>Scrape</strong> in the header or run <strong>Monitor Stores</strong> on GitHub Actions.</div>`
+            ? `<div class="empty-state">No tracked items in <code>data.json</code> yet. Run <strong>Monitor Stores</strong> on GitHub Actions to populate your feed.</div>`
             : `<div class="empty-state">No items match your current filters.</div>`;
         return;
     }
@@ -192,18 +199,39 @@ export function renderFeed() {
 }
 
 export async function loadFeedData(showFeedback = false) {
-    try {
-        const response = await fetch(`${DATA_FILES.ITEMS}?t=${Date.now()}`);
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const json = await response.json();
-        allItems = Array.isArray(json) ? json : [];
-        renderFeed();
-        if (showFeedback) showToast(`Refreshed (${allItems.length} items).`, 'success');
-    } catch (err) {
-        console.error('Failed to load data.json:', err);
+    const cacheBust = Date.now();
+    const [itemsResult, statusResult] = await Promise.allSettled([
+        fetch(`${DATA_FILES.ITEMS}?t=${cacheBust}`).then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        }),
+        fetch(`${DATA_FILES.STATUS}?t=${cacheBust}`).then((r) => {
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        })
+    ]);
+
+    if (itemsResult.status === 'fulfilled') {
+        allItems = Array.isArray(itemsResult.value) ? itemsResult.value : [];
+    } else {
+        console.error('Failed to load data.json:', itemsResult.reason);
         allItems = [];
-        renderFeed();
-        if (showFeedback) showToast('Could not load data.json.', 'error');
+    }
+
+    if (statusResult.status === 'fulfilled' && statusResult.value && typeof statusResult.value === 'object') {
+        runStatus = statusResult.value;
+    } else {
+        runStatus = null;
+    }
+
+    renderFeed();
+
+    if (showFeedback) {
+        if (itemsResult.status === 'fulfilled') {
+            showToast(`Refreshed (${allItems.length} items).`, 'success');
+        } else {
+            showToast('Could not load data.json.', 'error');
+        }
     }
 }
 

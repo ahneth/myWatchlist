@@ -735,3 +735,7 @@ a.header-action-btn {
     outline-offset: -1px;
     border-color: var(--focus-ring);
 }
+
+.stat-run {
+    border-left: 3px solid var(--live-green);
+}

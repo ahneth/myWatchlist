@@ -192,9 +192,27 @@ code {
 /* Single-Row Compact Stats Strip */
 .stats-strip {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 6px;
     margin-bottom: 8px;
+}
+
+.stats-strip .stat-cell {
+    grid-column: span 2;
+}
+
+.stats-strip .stat-cell.stat-wide {
+    grid-column: span 3;
+}
+
+@media (min-width: 640px) {
+    .stats-strip {
+        grid-template-columns: repeat(5, 1fr);
+    }
+    .stats-strip .stat-cell,
+    .stats-strip .stat-cell.stat-wide {
+        grid-column: span 1;
+    }
 }
 
 /* Controls Grid */

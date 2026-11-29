@@ -4,7 +4,8 @@ export const STORAGE_KEYS = {
 
 export const DATA_FILES = {
     ITEMS: 'data.json',
-    STORES: 'stores.json'
+    STORES: 'stores.json',
+    STATUS: 'status.json'
 };
 
 export const DEFAULT_STORES = [

@@ -8,6 +8,7 @@ const path = require('path');
 const ROOT_DIR = __dirname;
 const DB_FILE = path.join(ROOT_DIR, 'data.json');
 const STORES_FILE = path.join(ROOT_DIR, 'stores.json');
+const STATUS_FILE = path.join(ROOT_DIR, 'status.json');
 
 function loadJson(filePath, fallback) {
     if (!fs.existsSync(filePath)) return fallback;
@@ -21,12 +22,17 @@ function loadJson(filePath, fallback) {
 
 async function scrape() {
     const stores = loadJson(STORES_FILE, []).filter((s) => s && s.enabled !== false && s.url && s.selector);
+    const database = loadJson(DB_FILE, []);
+
     if (stores.length === 0) {
-        console.log('No active stores found in stores.json. Exiting.');
+        console.log('No active stores found in stores.json. Writing status.json and exiting.');
+        fs.writeFileSync(
+            STATUS_FILE,
+            `${JSON.stringify({ lastRunAt: new Date().toISOString(), newItemsAdded: 0, totalItems: database.length, storesChecked: 0 }, null, 2)}\n`
+        );
         return;
     }
 
-    const database = loadJson(DB_FILE, []);
     const existingKeys = new Set(database.map((item) => `${item.store}::${item.title}`));
     const newItemsFound = [];
 
@@ -46,7 +52,6 @@ async function scrape() {
                 console.log(`Visiting ${store.name} (${store.category || 'bookstore'})...`);
                 await page.goto(store.url, { waitUntil: 'networkidle2', timeout: 60000 });
 
-                // Wait for selector if possible, plus buffer for client-side hydration
                 await page.waitForSelector(store.selector, { timeout: 10000 }).catch(() => {});
                 await new Promise((r) => setTimeout(r, 4000));
 
@@ -96,6 +101,15 @@ async function scrape() {
 
     database.sort((a, b) => new Date(b.dateFound) - new Date(a.dateFound));
     fs.writeFileSync(DB_FILE, `${JSON.stringify(database, null, 2)}\n`);
+
+    const statusPayload = {
+        lastRunAt: new Date().toISOString(),
+        newItemsAdded: newItemsFound.length,
+        totalItems: database.length,
+        storesChecked: stores.length
+    };
+    fs.writeFileSync(STATUS_FILE, `${JSON.stringify(statusPayload, null, 2)}\n`);
+
     console.log(`Scrape complete. Added ${newItemsFound.length} new items (total: ${database.length}).`);
 }
 
