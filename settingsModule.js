@@ -8,14 +8,14 @@ import {
 import { showToast } from './utils.js';
 
 export function updateSyncStatusPill() {
-    const pill = document.getElementById('sync-status-pill');
+    const pill = document.getElementById('btn-header-refresh');
     const text = document.getElementById('sync-status-text');
     if (!pill || !text) return;
 
     const configured = isGitHubConfigured();
     pill.classList.toggle('status-connected', configured);
     pill.classList.toggle('status-local', !configured);
-    text.textContent = configured ? 'GitHub Synced' : 'Local Mode';
+    text.textContent = configured ? 'Synced' : 'Local';
 }
 
 function hydrateSettingsForm() {
@@ -76,7 +76,7 @@ export function initSettingsModule({ onSettingsUpdated }) {
         try {
             const info = await testGitHubConnection();
             showTestResult(
-                `Connected to ${info.fullName} (default branch: ${info.defaultBranch}). Ready to save stores.json and trigger workflows.`,
+                `Connected to ${info.fullName} (branch: ${info.defaultBranch}).`,
                 'success'
             );
             showToast('GitHub connection verified!', 'success');
@@ -85,7 +85,7 @@ export function initSettingsModule({ onSettingsUpdated }) {
             showToast('GitHub connection failed.', 'error');
         } finally {
             btn.disabled = false;
-            btn.textContent = 'Test Connection';
+            btn.textContent = 'Test';
         }
     });
 

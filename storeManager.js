@@ -59,7 +59,7 @@ function renderStoresList() {
     container.innerHTML = '';
     stores.forEach((store, index) => {
         const row = document.createElement('div');
-        row.className = `store-row${store.enabled === false ? ' is-paused' : ''}`;
+        row.className = `store-row${store.category === 'modelkit' ? ' row-modelkit' : ''}${store.enabled === false ? ' is-paused' : ''}`;
 
         const badgeClass = store.category === 'modelkit' ? 'badge-modelkit' : 'badge-bookstore';
         const catLabel = store.category === 'modelkit' ? 'Model Kit' : 'Bookstore';

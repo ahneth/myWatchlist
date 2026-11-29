@@ -28,32 +28,39 @@ function initTabs() {
     });
 }
 
-function initHeaderScrapeButton() {
-    const btn = document.getElementById('btn-run-scrape');
-    btn.addEventListener('click', async () => {
+function initHeaderControls() {
+    const refreshBtn = document.getElementById('btn-header-refresh');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', () => {
+            loadFeedData(true);
+        });
+    }
+
+    const scrapeBtn = document.getElementById('btn-run-scrape');
+    scrapeBtn.addEventListener('click', async () => {
         if (!isGitHubConfigured()) {
-            showToast('Add your GitHub token in GitHub Sync to trigger scrapes from here.', 'error');
+            showToast('Add your GitHub token in Sync to trigger scrapes.', 'error');
             switchTab('settings');
             return;
         }
 
-        btn.disabled = true;
-        btn.textContent = 'Triggering...';
+        scrapeBtn.disabled = true;
+        scrapeBtn.textContent = 'Running...';
         try {
             await triggerWorkflowDispatch(WORKFLOW_FILES.MONITOR);
-            showToast('Triggered monitor.yml on GitHub Actions! New items will appear in ~1–2 minutes.', 'success', 4500);
+            showToast('Triggered monitor.yml! New items will appear in ~1–2 min.', 'success', 4200);
         } catch (err) {
             showToast(`Could not trigger scrape: ${err.message}`, 'error', 5000);
         } finally {
-            btn.disabled = false;
-            btn.textContent = 'Run Scrape';
+            scrapeBtn.disabled = false;
+            scrapeBtn.textContent = 'Scrape';
         }
     });
 }
 
 async function bootstrap() {
     initTabs();
-    initHeaderScrapeButton();
+    initHeaderControls();
 
     initSettingsModule({
         onSettingsUpdated: () => {

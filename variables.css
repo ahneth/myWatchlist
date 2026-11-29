@@ -1,21 +1,31 @@
 :root {
-    /* Core Neutrals */
-    --bg-page: #f4f4f5;
+    /* NextTrain Palette */
+    --header-bg: #0f172a;
+    --header-surface: #1e293b;
+    --header-border: #334155;
+    --header-text: #f8fafc;
+    --header-muted: #94a3b8;
+    --header-accent: #0284c7;
+
+    /* Canvas & Surfaces */
+    --bg-page: #f1f5f9;
     --bg-surface: #ffffff;
     --bg-subtle: #f8fafc;
-    --border-color: #e4e4e7;
-    --border-strong: #d4d4d8;
+    --border-color: #e2e8f0;
+    --border-strong: #cbd5e1;
 
     /* Typography */
-    --text-main: #18181b;
-    --text-secondary: #3f3f46;
-    --text-muted: #71717a;
+    --text-main: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #64748b;
     --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-    /* Brand & Category Accents (Matches #2 Split-Tile Icon) */
+    /* Primary & Category Accents */
     --accent-primary: #0f172a;
     --accent-primary-hover: #1e293b;
+    --accent-blue: #0284c7;
+    --accent-blue-hover: #0369a1;
     --focus-ring: #0284c7;
 
     --modelkit-solid: #dc2626;
@@ -27,21 +37,20 @@
     --bookstore-text: #0369a1;
 
     /* Semantic Status */
+    --live-green: #22c55e;
     --success-bg: #dcfce7;
     --success-text: #15803d;
     --warning-bg: #fef3c7;
     --warning-text: #92400e;
     --info-bg: #e0f2fe;
     --info-text: #0369a1;
-    --danger-solid: #dc2626;
     --danger-bg: #fee2e2;
     --danger-text: #b91c1c;
 
     /* Radii & Shadows */
     --radius-sm: 6px;
-    --radius-md: 10px;
-    --radius-lg: 14px;
+    --radius-md: 8px;
     --radius-full: 9999px;
     --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
-    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+    --shadow-md: 0 3px 10px rgba(15, 23, 42, 0.08);
 }

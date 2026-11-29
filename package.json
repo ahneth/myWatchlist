@@ -1,6 +1,6 @@
 {
   "name": "my-watchlist",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Modular Gunpla & bookstore new-arrival tracker powered by GitHub Pages and GitHub Actions.",
   "private": true,
   "scripts": {
