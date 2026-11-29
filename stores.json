@@ -59,7 +59,7 @@
     "id": "may-toys",
     "name": "May Toys",
     "category": "modelkit",
-    "url": "https://preorder.maytoysonline.com/",
+    "url": "https://preorder.maytoysonline.com/index.php?route=product/category&path=92_98&limit=72",
     "selector": ".name",
     "enabled": true
   }
