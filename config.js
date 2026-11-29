@@ -1,17 +1,10 @@
 export const STORAGE_KEYS = {
-    GITHUB_SETTINGS: 'myWatchlist.githubSettings.v1',
-    LOCAL_STORES_DRAFT: 'myWatchlist.storesDraft.v1'
-};
-
-export const WORKFLOW_FILES = {
-    MONITOR: 'monitor.yml',
-    INSPECT: 'inspect.yml'
+    LOCAL_STORES_DRAFT: 'myWatchlist.storesDraft.v2'
 };
 
 export const DATA_FILES = {
     ITEMS: 'data.json',
-    STORES: 'stores.json',
-    INSPECTOR: 'inspector.json'
+    STORES: 'stores.json'
 };
 
 export const DEFAULT_STORES = [
@@ -66,16 +59,27 @@ export const DEFAULT_STORES = [
 ];
 
 /**
- * Auto-detect GitHub owner and repository when hosted on GitHub Pages
- * (e.g. https://<owner>.github.io/<repo>/).
+ * Auto-detect GitHub repo links when hosted on GitHub Pages
+ * (e.g., https://<owner>.github.io/<repo>/).
  */
-export function detectGitHubPagesRepo() {
+export function getGitHubRepoUrls() {
     const host = window.location.hostname || '';
     if (!host.endsWith('.github.io')) {
-        return { owner: '', repo: '', branch: 'main' };
+        return {
+            repoUrl: 'https://github.com',
+            editStoresUrl: 'https://github.com',
+            actionsMonitorUrl: 'https://github.com'
+        };
     }
+
     const owner = host.replace('.github.io', '');
     const pathParts = (window.location.pathname || '').split('/').filter(Boolean);
     const repo = pathParts.length > 0 ? pathParts[0] : `${owner}.github.io`;
-    return { owner, repo, branch: 'main' };
+    const repoUrl = `https://github.com/${owner}/${repo}`;
+
+    return {
+        repoUrl,
+        editStoresUrl: `${repoUrl}/edit/main/stores.json`,
+        actionsMonitorUrl: `${repoUrl}/actions/workflows/monitor.yml`
+    };
 }

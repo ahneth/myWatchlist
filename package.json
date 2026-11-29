@@ -1,11 +1,10 @@
 {
   "name": "my-watchlist",
-  "version": "2.1.0",
-  "description": "Modular Gunpla & bookstore new-arrival tracker powered by GitHub Pages and GitHub Actions.",
+  "version": "2.2.0",
+  "description": "Zero-token modular Gunpla & bookstore new-arrival tracker powered by GitHub Pages and GitHub Actions.",
   "private": true,
   "scripts": {
-    "scrape": "node scraper.js",
-    "inspect": "node inspector.js"
+    "scrape": "node scraper.js"
   },
   "dependencies": {
     "puppeteer": "^22.15.0",

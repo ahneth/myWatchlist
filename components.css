@@ -704,3 +704,34 @@ select:focus {
 .toast.toast-error {
     background: #b91c1c;
 }
+
+/* Pure-JS Bookmarklet & HTML Snippet Analyzer */
+a.header-action-btn {
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+
+.bookmarklet-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mono-textarea {
+    width: 100%;
+    padding: 8px 9px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: var(--bg-surface);
+    color: var(--text-main);
+    resize: vertical;
+}
+
+.mono-textarea:focus {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -1px;
+    border-color: var(--focus-ring);
+}

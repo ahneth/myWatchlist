@@ -1,13 +1,10 @@
-import { DATA_FILES, DEFAULT_STORES, STORAGE_KEYS } from './config.js';
-import { commitRepoJsonFile, fetchRepoJsonFile, isGitHubConfigured } from './githubApi.js';
-import { downloadJson, escapeHtml, showToast, slugifyId } from './utils.js';
+import { DATA_FILES, DEFAULT_STORES, STORAGE_KEYS, getGitHubRepoUrls } from './config.js';
+import { copyToClipboard, downloadJson, escapeHtml, showToast, slugifyId } from './utils.js';
 
 let stores = [];
-let isDirty = false;
 let callbacks = {
     onStoresChanged: () => {},
-    onInspectUrl: () => {},
-    onOpenSettings: () => {}
+    onOpenInspector: () => {}
 };
 
 export function getStores() {
@@ -15,7 +12,6 @@ export function getStores() {
 }
 
 function setDirty(dirty) {
-    isDirty = dirty;
     const banner = document.getElementById('stores-dirty-banner');
     if (banner) {
         banner.classList.toggle('hidden', !dirty);
@@ -36,9 +32,19 @@ function resetStoreForm() {
     document.getElementById('btn-reset-store-form').classList.add('hidden');
 }
 
-export function prefillStoreForm({ url = '', selector = '' }) {
+export function prefillStoreForm({ url = '', selector = '', name = '' }) {
     if (url) document.getElementById('store-url').value = url;
     if (selector) document.getElementById('store-selector').value = selector;
+    if (name) {
+        document.getElementById('store-name').value = name;
+    } else if (url && !document.getElementById('store-name').value) {
+        try {
+            const host = new URL(url).hostname.replace(/^www\./, '');
+            document.getElementById('store-name').value = host.split('.')[0];
+        } catch {
+            // Leave name blank if URL cannot be parsed
+        }
+    }
     document.getElementById('store-name').focus();
 }
 
@@ -72,23 +78,23 @@ function renderStoresList() {
                     ${store.enabled === false ? '<span class="store-badge badge-paused">Paused</span>' : ''}
                 </div>
                 <div class="store-row-actions">
-                    <button class="btn btn-ghost btn-sm" data-action="toggle" data-index="${index}" type="button">
+                    <button class="btn btn-ghost btn-xs" data-action="toggle" data-index="${index}" type="button">
                         ${store.enabled === false ? 'Enable' : 'Pause'}
                     </button>
-                    <button class="btn btn-ghost btn-sm" data-action="inspect" data-index="${index}" type="button">
-                        Inspect
-                    </button>
-                    <button class="btn btn-secondary btn-sm" data-action="edit" data-index="${index}" type="button">
+                    <a class="btn btn-ghost btn-xs" href="${escapeHtml(store.url)}" target="_blank" rel="noopener noreferrer">
+                        Open ↗
+                    </a>
+                    <button class="btn btn-secondary btn-xs" data-action="edit" data-index="${index}" type="button">
                         Edit
                     </button>
-                    <button class="btn btn-danger-ghost btn-sm" data-action="delete" data-index="${index}" type="button">
+                    <button class="btn btn-danger-ghost btn-xs" data-action="delete" data-index="${index}" type="button">
                         Delete
                     </button>
                 </div>
             </div>
             <div class="store-row-meta">
                 <div><strong>Selector:</strong> <code>${escapeHtml(store.selector)}</code></div>
-                <div><strong>URL:</strong> <a href="${escapeHtml(store.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(store.url)}</a></div>
+                <div><strong>URL:</strong> ${escapeHtml(store.url)}</div>
             </div>
         `;
         container.appendChild(row);
@@ -109,11 +115,6 @@ function handleStoreListAction(event) {
         setDirty(true);
         renderStoresList();
         callbacks.onStoresChanged(stores);
-        return;
-    }
-
-    if (action === 'inspect') {
-        callbacks.onInspectUrl(store.url);
         return;
     }
 
@@ -138,7 +139,7 @@ function handleStoreListAction(event) {
         setDirty(true);
         renderStoresList();
         callbacks.onStoresChanged(stores);
-        showToast(`Removed ${store.name}. Remember to save to GitHub.`, 'info');
+        showToast(`Removed ${store.name}. Tap Copy JSON to update GitHub.`, 'info');
     }
 }
 
@@ -167,43 +168,16 @@ function handleFormSubmit(event) {
 
     if (editIndex >= 0) {
         stores[editIndex] = entry;
-        showToast(`Updated ${name}. Click "Save to GitHub" to commit.`, 'success');
+        showToast(`Updated ${name}. Tap Copy JSON → Edit on GitHub.`, 'success');
     } else {
         stores.push(entry);
-        showToast(`Added ${name}. Click "Save to GitHub" to commit.`, 'success');
+        showToast(`Added ${name}. Tap Copy JSON → Edit on GitHub.`, 'success');
     }
 
     resetStoreForm();
     setDirty(true);
     renderStoresList();
     callbacks.onStoresChanged(stores);
-}
-
-async function handleSaveToGitHub() {
-    if (!isGitHubConfigured()) {
-        showToast('Configure your GitHub token first in the GitHub Sync tab.', 'error');
-        callbacks.onOpenSettings();
-        return;
-    }
-
-    const btn = document.getElementById('btn-save-stores-github');
-    btn.disabled = true;
-    btn.textContent = 'Saving...';
-
-    try {
-        await commitRepoJsonFile(
-            DATA_FILES.STORES,
-            stores,
-            `Update stores.json (${stores.length} stores) via myWatchlist`
-        );
-        setDirty(false);
-        showToast('Saved stores.json to GitHub! Next scheduled scrape will use your updates.', 'success');
-    } catch (err) {
-        showToast(`Failed to save to GitHub: ${err.message}`, 'error', 5000);
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save to GitHub';
-    }
 }
 
 function handleImportFile(event) {
@@ -226,7 +200,7 @@ function handleImportFile(event) {
             setDirty(true);
             renderStoresList();
             callbacks.onStoresChanged(stores);
-            showToast(`Imported ${stores.length} stores. Click "Save to GitHub" to commit.`, 'success');
+            showToast(`Imported ${stores.length} stores.`, 'success');
         } catch (err) {
             showToast(`Invalid JSON file: ${err.message}`, 'error');
         } finally {
@@ -236,37 +210,22 @@ function handleImportFile(event) {
     reader.readAsText(file);
 }
 
-export async function loadStores() {
-    // Check for unsaved local draft first
-    const draftRaw = localStorage.getItem(STORAGE_KEYS.LOCAL_STORES_DRAFT);
-    if (draftRaw) {
-        try {
-            const draft = JSON.parse(draftRaw);
-            if (Array.isArray(draft) && draft.length > 0) {
-                stores = draft;
-                setDirty(true);
-                renderStoresList();
-                callbacks.onStoresChanged(stores);
-                return stores;
+export async function loadStores(ignoreDraft = false) {
+    if (!ignoreDraft) {
+        const draftRaw = localStorage.getItem(STORAGE_KEYS.LOCAL_STORES_DRAFT);
+        if (draftRaw) {
+            try {
+                const draft = JSON.parse(draftRaw);
+                if (Array.isArray(draft) && draft.length > 0) {
+                    stores = draft;
+                    setDirty(true);
+                    renderStoresList();
+                    callbacks.onStoresChanged(stores);
+                    return stores;
+                }
+            } catch {
+                localStorage.removeItem(STORAGE_KEYS.LOCAL_STORES_DRAFT);
             }
-        } catch {
-            localStorage.removeItem(STORAGE_KEYS.LOCAL_STORES_DRAFT);
-        }
-    }
-
-    // Prefer fresh GitHub API read if token is configured (avoids GitHub Pages CDN delay)
-    if (isGitHubConfigured()) {
-        try {
-            const { json } = await fetchRepoJsonFile(DATA_FILES.STORES);
-            if (Array.isArray(json)) {
-                stores = json;
-                setDirty(false);
-                renderStoresList();
-                callbacks.onStoresChanged(stores);
-                return stores;
-            }
-        } catch {
-            // Fall back to static stores.json
         }
     }
 
@@ -288,17 +247,36 @@ export async function loadStores() {
 export function initStoreManager(opts) {
     callbacks = { ...callbacks, ...opts };
 
+    const { editStoresUrl } = getGitHubRepoUrls();
+    const ghEditLink = document.getElementById('link-edit-stores-github');
+    if (ghEditLink) ghEditLink.href = editStoresUrl;
+
     document.getElementById('store-form').addEventListener('submit', handleFormSubmit);
     document.getElementById('btn-reset-store-form').addEventListener('click', resetStoreForm);
     document.getElementById('stores-list').addEventListener('click', handleStoreListAction);
-    document.getElementById('btn-save-stores-github').addEventListener('click', handleSaveToGitHub);
+
+    document.getElementById('btn-copy-stores').addEventListener('click', async () => {
+        try {
+            await copyToClipboard(`${JSON.stringify(stores, null, 2)}\n`);
+            showToast('Copied stores.json! Paste it into GitHub and commit.', 'success', 3800);
+        } catch {
+            showToast('Could not copy to clipboard.', 'error');
+        }
+    });
+
     document.getElementById('btn-export-stores').addEventListener('click', () => {
         downloadJson('stores.json', stores);
         showToast('Downloaded stores.json.', 'success');
     });
+
+    document.getElementById('btn-discard-draft').addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEYS.LOCAL_STORES_DRAFT);
+        loadStores(true);
+        showToast('Reverted to live stores.json.', 'info');
+    });
+
     document.getElementById('input-import-stores').addEventListener('change', handleImportFile);
-    document.getElementById('btn-inspect-form-url').addEventListener('click', () => {
-        const url = document.getElementById('store-url').value.trim();
-        callbacks.onInspectUrl(url);
+    document.getElementById('btn-open-inspector-help').addEventListener('click', () => {
+        callbacks.onOpenInspector();
     });
 }

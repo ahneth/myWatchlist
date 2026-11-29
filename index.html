@@ -31,19 +31,19 @@
             </div>
 
             <div class="header-actions">
-                <button id="btn-header-refresh" class="status-pill status-local" type="button" title="Tap to refresh data.json">
+                <button id="btn-header-refresh" class="status-pill status-connected" type="button" title="Tap to refresh data.json">
                     <span class="status-dot"></span>
-                    <span id="sync-status-text">Local</span>
+                    <span id="header-updated-text">Refresh</span>
                     <span class="refresh-glyph" aria-hidden="true">↻</span>
                 </button>
-                <button id="btn-run-scrape" class="header-action-btn" type="button" title="Trigger monitor.yml on GitHub Actions">
-                    Scrape
-                </button>
+                <a id="link-github-actions" class="header-action-btn" href="#" target="_blank" rel="noopener noreferrer" title="Open Monitor Stores workflow on GitHub Actions">
+                    Actions ↗
+                </a>
             </div>
         </div>
         <div class="header-accent-bar" aria-hidden="true"></div>
 
-        <!-- Compact Single-Row Tab Bar (Fits 4 Tabs Cleanly on Mobile) -->
+        <!-- Compact 3-Tab Navigation -->
         <nav class="tab-nav" aria-label="Main navigation">
             <button class="tab-btn active" data-tab="feed" type="button">
                 Feed <span id="nav-feed-count" class="tab-count">0</span>
@@ -52,10 +52,7 @@
                 Stores <span id="nav-stores-count" class="tab-count">0</span>
             </button>
             <button class="tab-btn" data-tab="inspector" type="button">
-                Inspector
-            </button>
-            <button class="tab-btn" data-tab="settings" type="button">
-                Sync
+                Tag Inspector
             </button>
         </nav>
     </header>
@@ -63,7 +60,7 @@
     <main class="app-main">
         <!-- ===================== TAB 1: FEED ===================== -->
         <section id="tab-feed" class="tab-panel active" aria-label="Tracked Items Feed">
-            <!-- Slim Utility Toolbar (Always 1 Compact Row) -->
+            <!-- Slim Utility Toolbar -->
             <div class="feed-toolbar">
                 <span id="feed-showing-text" class="toolbar-summary">Loading...</span>
                 <div class="toolbar-toggles">
@@ -140,11 +137,12 @@
             <div class="section-header">
                 <div>
                     <h2>Target Websites</h2>
-                    <p class="muted-text">Customize stores, categories, and CSS selectors in <code>stores.json</code>.</p>
+                    <p class="muted-text">Edit your store list below, then copy or download <code>stores.json</code> and commit on GitHub.</p>
                 </div>
                 <div class="section-actions">
-                    <button id="btn-save-stores-github" class="btn btn-primary btn-sm" type="button">Save to GitHub</button>
-                    <button id="btn-export-stores" class="btn btn-secondary btn-sm" type="button">Export</button>
+                    <button id="btn-copy-stores" class="btn btn-primary btn-sm" type="button">Copy JSON</button>
+                    <a id="link-edit-stores-github" class="btn btn-secondary btn-sm" href="#" target="_blank" rel="noopener noreferrer">Edit on GitHub ↗</a>
+                    <button id="btn-export-stores" class="btn btn-ghost btn-sm" type="button">Download</button>
                     <label class="btn btn-ghost btn-sm file-btn">
                         Import
                         <input id="input-import-stores" type="file" accept=".json,application/json" hidden>
@@ -153,7 +151,7 @@
             </div>
 
             <div id="stores-dirty-banner" class="alert-banner alert-warning hidden">
-                <span>Unsaved changes. Tap <strong>Save to GitHub</strong> to commit <code>stores.json</code>.</span>
+                <span>Local edits ready! Tap <strong>Copy JSON</strong> &rarr; <strong>Edit on GitHub ↗</strong> to paste and commit <code>stores.json</code>, or <button id="btn-discard-draft" class="btn-link" type="button">Discard draft</button>.</span>
             </div>
 
             <div class="two-col-layout">
@@ -191,8 +189,9 @@
                             <label for="store-selector">CSS Selector</label>
                             <div class="input-with-btn">
                                 <input type="text" id="store-selector" class="mono-input" placeholder=".product-title" required>
-                                <button id="btn-inspect-form-url" class="btn btn-secondary btn-sm" type="button">Inspect</button>
+                                <button id="btn-open-inspector-help" class="btn btn-secondary btn-sm" type="button">Find Tag</button>
                             </div>
+                            <span class="field-hint">Use the <strong>Tag Inspector</strong> bookmarklet on any store page to auto-fill this.</span>
                         </div>
 
                         <label class="checkbox-row">
@@ -217,117 +216,83 @@
             </div>
         </section>
 
-        <!-- ===================== TAB 3: TAG INSPECTOR ===================== -->
+        <!-- ===================== TAB 3: TAG INSPECTOR (ZERO-TOKEN PURE JS) ===================== -->
         <section id="tab-inspector" class="tab-panel" aria-label="Tag Inspector">
             <div class="section-header">
                 <div>
-                    <h2>Tag Inspector</h2>
-                    <p class="muted-text">Scan a page via <code>inspect.yml</code> to discover CSS selectors.</p>
-                </div>
-                <div class="section-actions">
-                    <button id="btn-reload-inspector" class="btn btn-secondary btn-sm" type="button">Reload Scan</button>
+                    <h2>Tag Inspector (Pure JS)</h2>
+                    <p class="muted-text">Inspect any store page directly in your browser—works on SPAs &amp; bot-protected stores with zero GitHub token.</p>
                 </div>
             </div>
 
-            <div class="panel">
-                <form id="inspector-form" class="inspector-launcher">
-                    <div class="form-group form-group-grow">
-                        <label for="inspector-url-input">Target Page URL</label>
-                        <input type="url" id="inspector-url-input" placeholder="Paste store URL..." required>
+            <div class="two-col-layout">
+                <!-- Interactive Bookmarklet Card -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>1. Interactive Page Picker</h3>
+                        <span class="store-badge badge-bookstore">Recommended</span>
                     </div>
-                    <div class="form-group">
-                        <label for="inspector-preset-select">Or Saved Store</label>
-                        <select id="inspector-preset-select">
-                            <option value="">Choose a store...</option>
-                        </select>
-                    </div>
-                    <div class="form-group inspector-submit-wrap">
-                        <button id="btn-trigger-inspect" class="btn btn-primary btn-sm" type="submit">Scan on GitHub</button>
-                    </div>
-                </form>
 
-                <div id="inspector-status-banner" class="alert-banner alert-info hidden">
-                    <span id="inspector-status-text">Ready to scan.</span>
+                    <p class="muted-text" style="margin-bottom: 10px;">
+                        Save this bookmarklet once. Open any store page, tap the bookmark, and tap any product title to highlight matches and send the CSS selector straight back to <strong>myWatchlist</strong>.
+                    </p>
+
+                    <div class="bookmarklet-actions">
+                        <a id="bookmarklet-link" class="btn btn-primary btn-sm" href="#" title="Drag to your bookmarks bar">
+                            ★ Inspect Tag (Drag to Bookmarks)
+                        </a>
+                        <button id="btn-copy-bookmarklet" class="btn btn-secondary btn-sm" type="button">
+                            Copy Bookmarklet Code
+                        </button>
+                    </div>
+
+                    <ol class="setup-steps" style="margin-top: 10px;">
+                        <li><strong>Desktop:</strong> Drag <strong>Inspect Tag</strong> to your bookmarks bar. <strong>Mobile:</strong> Tap <strong>Copy Bookmarklet Code</strong>, bookmark any page, edit that bookmark, and replace its URL with the copied code.</li>
+                        <li>Open any Gunpla store or bookstore page so items finish loading.</li>
+                        <li>Tap your <strong>Inspect Tag</strong> bookmark (on mobile Chrome, type <code>Inspect Tag</code> in the address bar and tap the bookmark).</li>
+                        <li>Tap any product title &rarr; check the match count &rarr; tap <strong>Send to myWatchlist</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- Offline Paste-HTML Analyzer Fallback -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <h3>2. Quick HTML Snippet Analyzer</h3>
+                        <button id="btn-clear-html" class="btn btn-ghost btn-xs" type="button">Clear</button>
+                    </div>
+
+                    <p class="muted-text" style="margin-bottom: 8px;">
+                        Alternatively, paste HTML from a store page (View Source / DevTools) to extract candidate CSS selectors locally.
+                    </p>
+
+                    <div class="stack-form">
+                        <div class="form-group">
+                            <label for="inspector-source-url">Store URL (optional, for pre-filling Store Form)</label>
+                            <input type="url" id="inspector-source-url" placeholder="https://example.com/new-arrivals">
+                        </div>
+                        <div class="form-group">
+                            <label for="inspector-html-input">Paste HTML Snippet</label>
+                            <textarea id="inspector-html-input" class="mono-textarea" rows="5" placeholder="<div class='product-title'>HG 1/144 Gundam...</div>"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button id="btn-parse-html" class="btn btn-primary btn-sm" type="button">Extract Selectors</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="panel">
+            <!-- Extracted Selectors Output -->
+            <div id="inspector-results-panel" class="panel hidden">
                 <div class="inspector-results-header">
                     <div>
-                        <h3>Discovered Selectors</h3>
-                        <p id="inspector-meta" class="muted-text">Loading last scan...</p>
+                        <h3>Extracted Selectors</h3>
+                        <p id="inspector-meta" class="muted-text"></p>
                     </div>
                     <div class="inspector-filters">
                         <input type="search" id="inspector-search" placeholder="Filter text or .selector...">
                     </div>
                 </div>
-
                 <div id="inspector-results" class="inspector-grid"></div>
-            </div>
-        </section>
-
-        <!-- ===================== TAB 4: GITHUB SYNC SETTINGS ===================== -->
-        <section id="tab-settings" class="tab-panel" aria-label="GitHub Sync Settings">
-            <div class="section-header">
-                <div>
-                    <h2>GitHub Sync</h2>
-                    <p class="muted-text">Save a Fine-Grained Personal Access Token in this browser to update <code>stores.json</code> and trigger workflows.</p>
-                </div>
-            </div>
-
-            <div class="two-col-layout">
-                <div class="panel">
-                    <div class="panel-header">
-                        <h3>Repository &amp; Token</h3>
-                    </div>
-
-                    <form id="settings-form" class="stack-form">
-                        <div class="form-row-2">
-                            <div class="form-group">
-                                <label for="gh-owner">Owner</label>
-                                <input type="text" id="gh-owner" placeholder="your-username" required>
-                            </div>
-                            <div class="form-group">
-                                <label for="gh-repo">Repository</label>
-                                <input type="text" id="gh-repo" placeholder="myWatchlist" required>
-                            </div>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="gh-branch">Branch</label>
-                            <input type="text" id="gh-branch" placeholder="main" value="main" required>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="gh-token">Fine-Grained PAT</label>
-                            <div class="input-with-btn">
-                                <input type="password" id="gh-token" class="mono-input" placeholder="github_pat_..." autocomplete="off">
-                                <button id="btn-toggle-token" class="btn btn-ghost btn-sm" type="button">Show</button>
-                            </div>
-                            <span class="field-hint">Stored only in browser <code>localStorage</code> and sent only to <code>api.github.com</code>.</span>
-                        </div>
-
-                        <div class="form-actions">
-                            <button type="submit" class="btn btn-primary btn-sm">Save</button>
-                            <button id="btn-test-github" type="button" class="btn btn-secondary btn-sm">Test</button>
-                            <button id="btn-clear-github" type="button" class="btn btn-danger-ghost btn-sm">Clear</button>
-                        </div>
-                    </form>
-
-                    <div id="settings-test-result" class="alert-banner hidden"></div>
-                </div>
-
-                <div class="panel">
-                    <div class="panel-header">
-                        <h3>Token Permissions Needed</h3>
-                    </div>
-                    <ol class="setup-steps">
-                        <li>GitHub &rarr; <strong>Settings &rarr; Developer settings &rarr; Fine-grained tokens</strong>.</li>
-                        <li>Set <strong>Repository access</strong> to <em>Only select repositories</em> (this repo).</li>
-                        <li>Enable <strong>Contents</strong> (<code>Read and write</code>) and <strong>Actions</strong> (<code>Read and write</code>).</li>
-                        <li>Paste token here and tap <strong>Save</strong> &rarr; <strong>Test</strong>.</li>
-                    </ol>
-                </div>
             </div>
         </section>
     </main>

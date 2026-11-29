@@ -1,14 +1,7 @@
-import { WORKFLOW_FILES } from './config.js';
-import { isGitHubConfigured, triggerWorkflowDispatch } from './githubApi.js';
+import { getGitHubRepoUrls } from './config.js';
 import { initFeedModule, loadFeedData, populateStoreFilterDropdown, renderFeed } from './feedModule.js';
 import { initStoreManager, getStores, loadStores, prefillStoreForm } from './storeManager.js';
-import {
-    initInspectorModule,
-    loadInspectorData,
-    populateInspectorPresets,
-    setInspectorUrl
-} from './inspectorModule.js';
-import { initSettingsModule } from './settingsModule.js';
+import { initInspectorModule } from './inspectorModule.js';
 import { showToast } from './utils.js';
 
 function switchTab(tabName) {
@@ -36,37 +29,39 @@ function initHeaderControls() {
         });
     }
 
-    const scrapeBtn = document.getElementById('btn-run-scrape');
-    scrapeBtn.addEventListener('click', async () => {
-        if (!isGitHubConfigured()) {
-            showToast('Add your GitHub token in Sync to trigger scrapes.', 'error');
-            switchTab('settings');
-            return;
-        }
+    const { actionsMonitorUrl } = getGitHubRepoUrls();
+    const actionsLink = document.getElementById('link-github-actions');
+    if (actionsLink) {
+        actionsLink.href = actionsMonitorUrl;
+    }
+}
 
-        scrapeBtn.disabled = true;
-        scrapeBtn.textContent = 'Running...';
-        try {
-            await triggerWorkflowDispatch(WORKFLOW_FILES.MONITOR);
-            showToast('Triggered monitor.yml! New items will appear in ~1–2 min.', 'success', 4200);
-        } catch (err) {
-            showToast(`Could not trigger scrape: ${err.message}`, 'error', 5000);
-        } finally {
-            scrapeBtn.disabled = false;
-            scrapeBtn.textContent = 'Scrape';
-        }
-    });
+/**
+ * Handle return links from the Interactive Bookmarklet:
+ * index.html#add?url=...&selector=...
+ */
+function handleBookmarkletIncomingHash() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#add?')) return;
+
+    const params = new URLSearchParams(hash.slice('#add?'.length));
+    const url = params.get('url') || '';
+    const selector = params.get('selector') || '';
+    if (!url && !selector) return;
+
+    switchTab('stores');
+    prefillStoreForm({ url, selector });
+    showToast(`Loaded selector "${selector}" from Tag Inspector!`, 'success', 4200);
+
+    // Clean hash so refreshing doesn't re-trigger
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', window.location.pathname);
+    }
 }
 
 async function bootstrap() {
     initTabs();
     initHeaderControls();
-
-    initSettingsModule({
-        onSettingsUpdated: () => {
-            loadStores();
-        }
-    });
 
     initFeedModule({
         getStores
@@ -75,14 +70,9 @@ async function bootstrap() {
     initStoreManager({
         onStoresChanged: (updatedStores) => {
             populateStoreFilterDropdown(updatedStores);
-            populateInspectorPresets(updatedStores);
             renderFeed();
         },
-        onInspectUrl: (url) => {
-            switchTab('inspector');
-            setInspectorUrl(url);
-        },
-        onOpenSettings: () => switchTab('settings')
+        onOpenInspector: () => switchTab('inspector')
     });
 
     initInspectorModule({
@@ -90,12 +80,12 @@ async function bootstrap() {
             switchTab('stores');
             prefillStoreForm({ url, selector });
             showToast(`Applied selector "${selector}" to Store Form.`, 'success');
-        },
-        onOpenSettings: () => switchTab('settings')
+        }
     });
 
     await loadStores();
-    await Promise.all([loadFeedData(false), loadInspectorData(false)]);
+    await loadFeedData(false);
+    handleBookmarkletIncomingHash();
 }
 
 bootstrap();

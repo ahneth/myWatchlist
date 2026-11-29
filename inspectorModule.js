@@ -1,77 +1,199 @@
-import { DATA_FILES, WORKFLOW_FILES } from './config.js';
-import {
-    fetchRepoJsonFile,
-    isGitHubConfigured,
-    triggerWorkflowDispatch,
-    waitForWorkflowCompletion
-} from './githubApi.js';
-import { copyToClipboard, escapeHtml, formatCaptureTime, showToast } from './utils.js';
+import { copyToClipboard, escapeHtml, showToast } from './utils.js';
 
-let inspectorPayload = { url: '', scannedAt: null, data: [] };
+let extractedItems = [];
 let callbacks = {
-    onUseSelector: () => {},
-    onOpenSettings: () => {}
+    onUseSelector: () => {}
 };
 
-export function populateInspectorPresets(stores) {
-    const select = document.getElementById('inspector-preset-select');
-    if (!select) return;
-    select.innerHTML = '<option value="">Choose a store...</option>';
-    stores.forEach((store) => {
-        const opt = document.createElement('option');
-        opt.value = store.url;
-        opt.textContent = `${store.name} (${store.category})`;
-        select.appendChild(opt);
+/**
+ * Build a self-contained Pure-JS Bookmarklet that launches a floating
+ * NextTrain-styled element picker on any live store page (including SPAs)
+ * and sends the chosen URL + CSS selector directly back to myWatchlist.
+ */
+function buildBookmarkletCode() {
+    const appBaseUrl = `${window.location.origin}${window.location.pathname}`;
+
+    const fn = function (APP_URL) {
+        const BAR_ID = '__mw_picker_bar__';
+        const STYLE_ID = '__mw_picker_style__';
+        if (document.getElementById(BAR_ID)) {
+            document.getElementById(BAR_ID).remove();
+            const oldStyle = document.getElementById(STYLE_ID);
+            if (oldStyle) oldStyle.remove();
+            return;
+        }
+
+        const style = document.createElement('style');
+        style.id = STYLE_ID;
+        style.textContent = [
+            '.__mw_hi__{outline:2px solid #0284c7 !important;background:rgba(2,132,199,0.12) !important;}',
+            '.__mw_sel__{outline:3px solid #dc2626 !important;background:rgba(220,38,38,0.14) !important;}',
+            '#' + BAR_ID + '{position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#0f172a;color:#f8fafc;font:600 13px/1.35 system-ui,-apple-system,sans-serif;padding:8px 10px;border-bottom:2px solid #0284c7;box-shadow:0 4px 16px rgba(0,0,0,0.35);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;}',
+            '#' + BAR_ID + ' code{background:#1e293b;color:#38bdf8;padding:2px 6px;border-radius:4px;font:600 12px ui-monospace,monospace;}',
+            '#' + BAR_ID + ' button{border:none;border-radius:6px;padding:5px 9px;font:600 12px system-ui,sans-serif;cursor:pointer;}',
+            '#' + BAR_ID + ' .mw_primary{background:#0284c7;color:#fff;}',
+            '#' + BAR_ID + ' .mw_sec{background:#1e293b;color:#f8fafc;border:1px solid #334155;}',
+            '#' + BAR_ID + ' .mw_close{background:#dc2626;color:#fff;}'
+        ].join('');
+        document.head.appendChild(style);
+
+        const bar = document.createElement('div');
+        bar.id = BAR_ID;
+        bar.innerHTML =
+            '<div id="__mw_info__"><strong>myWatchlist Picker</strong> — Tap any product title on this page</div>' +
+            '<div style="display:flex;gap:6px;align-items:center;">' +
+            '<button id="__mw_copy__" class="mw_sec" style="display:none" type="button">Copy</button>' +
+            '<button id="__mw_send__" class="mw_primary" style="display:none" type="button">Send to myWatchlist</button>' +
+            '<button id="__mw_close__" class="mw_close" type="button">✕</button>' +
+            '</div>';
+        document.body.appendChild(bar);
+
+        let chosenSelector = '';
+
+        function clearMarks() {
+            document.querySelectorAll('.__mw_hi__,.__mw_sel__').forEach((el) => {
+                el.classList.remove('__mw_hi__', '__mw_sel__');
+            });
+        }
+
+        function getSelector(el) {
+            let cur = el;
+            while (cur && cur !== document.body) {
+                if (typeof cur.className === 'string' && cur.className.trim()) {
+                    const cls = cur.className
+                        .trim()
+                        .split(/\s+/)
+                        .filter((c) => !c.startsWith('__mw_') && /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(c));
+                    if (cls.length > 0) {
+                        return '.' + cls.slice(0, 3).join('.');
+                    }
+                }
+                cur = cur.parentElement;
+            }
+            return el.tagName ? el.tagName.toLowerCase() : '';
+        }
+
+        function onClick(e) {
+            if (bar.contains(e.target)) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            clearMarks();
+            const sel = getSelector(e.target);
+            if (!sel) return;
+            chosenSelector = sel;
+
+            let matches = [];
+            try {
+                matches = Array.from(document.querySelectorAll(sel));
+            } catch {
+                matches = [];
+            }
+
+            matches.forEach((m) => m.classList.add('__mw_hi__'));
+            e.target.classList.add('__mw_sel__');
+
+            const sample = (e.target.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 42);
+            const info = document.getElementById('__mw_info__');
+            info.innerHTML =
+                '<code>' + sel.replace(/</g, '&lt;') + '</code> · ' +
+                matches.length + ' match' + (matches.length === 1 ? '' : 'es') +
+                (sample ? ' · "' + sample.replace(/</g, '&lt;') + '"' : '');
+
+            document.getElementById('__mw_copy__').style.display = 'inline-block';
+            document.getElementById('__mw_send__').style.display = 'inline-block';
+        }
+
+        function cleanup() {
+            clearMarks();
+            document.removeEventListener('click', onClick, true);
+            bar.remove();
+            style.remove();
+        }
+
+        document.addEventListener('click', onClick, true);
+
+        document.getElementById('__mw_close__').addEventListener('click', cleanup);
+
+        document.getElementById('__mw_copy__').addEventListener('click', () => {
+            if (!chosenSelector) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(chosenSelector);
+            } else {
+                window.prompt('Copy CSS selector:', chosenSelector);
+            }
+        });
+
+        document.getElementById('__mw_send__').addEventListener('click', () => {
+            if (!chosenSelector) return;
+            const target =
+                APP_URL +
+                '#add?url=' +
+                encodeURIComponent(window.location.href) +
+                '&selector=' +
+                encodeURIComponent(chosenSelector);
+            cleanup();
+            window.open(target, '_blank', 'noopener');
+        });
+    };
+
+    const compact = fn
+        .toString()
+        .replace(/\n\s*/g, ' ')
+        .replace(/\s{2,}/g, ' ');
+    return `javascript:(${compact})(${JSON.stringify(appBaseUrl)});`;
+}
+
+function parseHtmlSnippet(html) {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const elements = doc.querySelectorAll('div, span, p, h1, h2, h3, h4, a, li');
+    const selectorMap = new Map();
+
+    elements.forEach((el) => {
+        const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (text.length < 3 || text.length > 120) return;
+        if (!el.className || typeof el.className !== 'string') return;
+
+        const classes = el.className
+            .trim()
+            .split(/\s+/)
+            .filter((c) => /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(c));
+        if (classes.length === 0) return;
+
+        const cleanClass = `.${classes.join('.')}`;
+        const existing = selectorMap.get(cleanClass);
+        if (!existing) {
+            selectorMap.set(cleanClass, { text, tag: cleanClass, count: 1 });
+        } else {
+            existing.count += 1;
+        }
     });
+
+    return Array.from(selectorMap.values()).sort((a, b) => b.count - a.count);
 }
 
-export function setInspectorUrl(url) {
-    const input = document.getElementById('inspector-url-input');
-    if (input && url) {
-        input.value = url;
-        input.focus();
-    }
-}
-
-function setStatusBanner(message, type = 'info', linkUrl = '') {
-    const banner = document.getElementById('inspector-status-banner');
-    const textEl = document.getElementById('inspector-status-text');
-    if (!banner || !textEl) return;
-
-    banner.className = `alert-banner alert-${type}`;
-    banner.classList.remove('hidden');
-
-    if (linkUrl) {
-        textEl.innerHTML = `${escapeHtml(message)} <a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer">View GitHub Action &rarr;</a>`;
-    } else {
-        textEl.textContent = message;
-    }
-}
-
-export function renderInspectorResults() {
+function renderExtractedResults() {
+    const panel = document.getElementById('inspector-results-panel');
     const metaEl = document.getElementById('inspector-meta');
     const container = document.getElementById('inspector-results');
     const query = (document.getElementById('inspector-search').value || '').toLowerCase().trim();
 
-    const items = Array.isArray(inspectorPayload.data) ? inspectorPayload.data : [];
-
-    if (!inspectorPayload.url && items.length === 0) {
-        metaEl.textContent = 'No scan results found yet. Enter a URL above and click "Scan on GitHub".';
-        container.innerHTML = '<div class="empty-state">Run a scan to inspect CSS selectors on any Gunpla store or bookstore page.</div>';
+    if (extractedItems.length === 0) {
+        panel.classList.add('hidden');
         return;
     }
 
-    const scannedTime = inspectorPayload.scannedAt ? ` • Scanned ${formatCaptureTime(inspectorPayload.scannedAt)}` : '';
-    metaEl.innerHTML = `Scanned: <code>${escapeHtml(inspectorPayload.url)}</code>${escapeHtml(scannedTime)} (${items.length} tags)`;
+    panel.classList.remove('hidden');
+    metaEl.textContent = `Found ${extractedItems.length} unique CSS selectors in pasted HTML.`;
 
-    const filtered = items.filter((item) => {
+    const filtered = extractedItems.filter((item) => {
         if (!query) return true;
-        return (item.text || '').toLowerCase().includes(query) ||
-            (item.tag || '').toLowerCase().includes(query);
+        return item.text.toLowerCase().includes(query) || item.tag.toLowerCase().includes(query);
     });
 
     if (filtered.length === 0) {
-        container.innerHTML = '<div class="empty-state">No discovered selectors match your filter.</div>';
+        container.innerHTML = '<div class="empty-state">No selectors match your filter.</div>';
         return;
     }
 
@@ -79,18 +201,15 @@ export function renderInspectorResults() {
     filtered.forEach((item) => {
         const card = document.createElement('div');
         card.className = 'inspector-card';
-
-        const countBadge = item.count ? `<span class="match-count">${item.count} match${item.count === 1 ? '' : 'es'}</span>` : '';
-
         card.innerHTML = `
             <div class="inspector-sample-text">"${escapeHtml(item.text)}"</div>
             <div class="inspector-selector-row">
                 <span class="selector-pill">${escapeHtml(item.tag)}</span>
-                ${countBadge}
+                <span class="match-count">${item.count} match${item.count === 1 ? '' : 'es'}</span>
             </div>
             <div class="inspector-card-actions">
-                <button class="btn btn-secondary btn-sm" data-action="copy" data-selector="${escapeHtml(item.tag)}" type="button">Copy</button>
-                <button class="btn btn-primary btn-sm" data-action="use" data-selector="${escapeHtml(item.tag)}" type="button">Use in Store Form</button>
+                <button class="btn btn-secondary btn-xs" data-action="copy" data-selector="${escapeHtml(item.tag)}" type="button">Copy</button>
+                <button class="btn btn-primary btn-xs" data-action="use" data-selector="${escapeHtml(item.tag)}" type="button">Use in Store Form</button>
             </div>
         `;
         fragment.appendChild(card);
@@ -100,107 +219,62 @@ export function renderInspectorResults() {
     container.appendChild(fragment);
 }
 
-export async function loadInspectorData(preferApi = false) {
-    if (preferApi && isGitHubConfigured()) {
-        try {
-            const { json } = await fetchRepoJsonFile(DATA_FILES.INSPECTOR);
-            inspectorPayload = json || { url: '', scannedAt: null, data: [] };
-            renderInspectorResults();
-            return;
-        } catch {
-            // Fall through to static fetch
-        }
-    }
-
-    try {
-        const res = await fetch(`${DATA_FILES.INSPECTOR}?t=${Date.now()}`);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        inspectorPayload = await res.json();
-    } catch {
-        inspectorPayload = { url: '', scannedAt: null, data: [] };
-    }
-    renderInspectorResults();
-}
-
-async function handleRunInspector(event) {
-    event.preventDefault();
-    const url = document.getElementById('inspector-url-input').value.trim();
-    if (!url) return;
-
-    if (!isGitHubConfigured()) {
-        setStatusBanner('Please save your GitHub token in the GitHub Sync tab before triggering live scans.', 'warning');
-        callbacks.onOpenSettings();
-        return;
-    }
-
-    const btn = document.getElementById('btn-trigger-inspect');
-    btn.disabled = true;
-    btn.textContent = 'Scanning...';
-
-    try {
-        const startedAt = new Date().toISOString();
-        setStatusBanner('Dispatching inspect.yml workflow on GitHub Actions...', 'info');
-        await triggerWorkflowDispatch(WORKFLOW_FILES.INSPECT, { url });
-
-        const run = await waitForWorkflowCompletion(
-            WORKFLOW_FILES.INSPECT,
-            startedAt,
-            (msg, runUrl) => setStatusBanner(msg, 'info', runUrl)
-        );
-
-        if (run.conclusion === 'success') {
-            setStatusBanner('Scan completed! Loading discovered selectors directly from GitHub...', 'success', run.html_url);
-            await loadInspectorData(true);
-            showToast('Tag Inspector scan finished!', 'success');
-        } else {
-            setStatusBanner(`Scan finished with status: ${run.conclusion}.`, 'danger', run.html_url);
-        }
-    } catch (err) {
-        setStatusBanner(`Inspector error: ${err.message}`, 'danger');
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Scan on GitHub';
-    }
-}
-
-async function handleResultAction(event) {
-    const btn = event.target.closest('button[data-action]');
-    if (!btn) return;
-
-    const action = btn.dataset.action;
-    const selector = btn.dataset.selector || '';
-
-    if (action === 'copy') {
-        try {
-            await copyToClipboard(selector);
-            showToast(`Copied selector: ${selector}`, 'success');
-        } catch {
-            showToast('Could not copy to clipboard.', 'error');
-        }
-        return;
-    }
-
-    if (action === 'use') {
-        callbacks.onUseSelector({
-            url: inspectorPayload.url || document.getElementById('inspector-url-input').value.trim(),
-            selector
-        });
-    }
-}
-
 export function initInspectorModule(opts) {
     callbacks = { ...callbacks, ...opts };
 
-    document.getElementById('inspector-form').addEventListener('submit', handleRunInspector);
-    document.getElementById('inspector-search').addEventListener('input', renderInspectorResults);
-    document.getElementById('inspector-results').addEventListener('click', handleResultAction);
-    document.getElementById('btn-reload-inspector').addEventListener('click', async () => {
-        await loadInspectorData(isGitHubConfigured());
-        showToast('Reloaded latest inspector results.', 'success');
+    const bookmarkletCode = buildBookmarkletCode();
+    const linkEl = document.getElementById('bookmarklet-link');
+    if (linkEl) {
+        linkEl.setAttribute('href', bookmarkletCode);
+        linkEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast('Drag this button to your bookmarks bar, or tap Copy Bookmarklet Code.', 'info', 4000);
+        });
+    }
+
+    document.getElementById('btn-copy-bookmarklet').addEventListener('click', async () => {
+        try {
+            await copyToClipboard(bookmarkletCode);
+            showToast('Copied bookmarklet code! Save it as a browser bookmark URL.', 'success', 4200);
+        } catch {
+            showToast('Could not copy to clipboard.', 'error');
+        }
     });
-    document.getElementById('inspector-preset-select').addEventListener('change', (e) => {
-        if (e.target.value) {
-            document.getElementById('inspector-url-input').value = e.target.value;
+
+    document.getElementById('btn-parse-html').addEventListener('click', () => {
+        const html = document.getElementById('inspector-html-input').value.trim();
+        if (!html) {
+            showToast('Paste some HTML first to extract CSS selectors.', 'error');
+            return;
+        }
+        extractedItems = parseHtmlSnippet(html);
+        if (extractedItems.length === 0) {
+            showToast('No classed text elements found in the pasted HTML.', 'error');
+        } else {
+            showToast(`Extracted ${extractedItems.length} CSS selectors.`, 'success');
+        }
+        renderExtractedResults();
+    });
+
+    document.getElementById('btn-clear-html').addEventListener('click', () => {
+        document.getElementById('inspector-html-input').value = '';
+        document.getElementById('inspector-search').value = '';
+        extractedItems = [];
+        renderExtractedResults();
+    });
+
+    document.getElementById('inspector-search').addEventListener('input', renderExtractedResults);
+
+    document.getElementById('inspector-results').addEventListener('click', async (event) => {
+        const btn = event.target.closest('button[data-action]');
+        if (!btn) return;
+        const selector = btn.dataset.selector || '';
+        if (btn.dataset.action === 'copy') {
+            await copyToClipboard(selector);
+            showToast(`Copied selector: ${selector}`, 'success');
+        } else if (btn.dataset.action === 'use') {
+            const url = document.getElementById('inspector-source-url').value.trim();
+            callbacks.onUseSelector({ url, selector });
         }
     });
 }
