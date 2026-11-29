@@ -46,5 +46,13 @@
     "url": "https://zh.up-next.com.hk/collections/model-kit/Bandai",
     "selector": ".info",
     "enabled": true
+  },
+  {
+    "id": "hobbydigi",
+    "name": "hobbydigi",
+    "category": "modelkit",
+    "url": "https://www.hobbydigi.com/zh_hant_hk/model-kit/pre-order/available-soon",
+    "selector": ".product-item-link",
+    "enabled": true
   }
 ]
