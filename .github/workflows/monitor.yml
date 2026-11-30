@@ -2,7 +2,7 @@ name: Monitor Stores
 
 on:
   schedule:
-    - cron: '14,44 * * * *'
+    - cron: '44 * * * *'
   workflow_dispatch:
 
 permissions:
