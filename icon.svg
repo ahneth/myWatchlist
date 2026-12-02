@@ -1,32 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="myWatchlist Icon">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="myWatchlist Midnight Cyan Radar Icon">
   <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="100%" stop-color="#0B1120"/>
+    </radialGradient>
+    <linearGradient id="sweepGrad" x1="50%" y1="50%" x2="88%" y2="18%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0.28"/>
+    </linearGradient>
     <clipPath id="squircle">
       <rect x="0" y="0" width="512" height="512" rx="112" ry="112"/>
     </clipPath>
   </defs>
   <g clip-path="url(#squircle)">
-    <!-- Diagonal Split Background: Crimson Red (Model Kits) & Sky Blue (Bookstores) -->
-    <polygon points="0,0 512,0 0,512" fill="#DC2626"/>
-    <polygon points="512,0 512,512 0,512" fill="#0284C7"/>
+    <!-- Deep Midnight Navy Background -->
+    <rect x="0" y="0" width="512" height="512" fill="url(#bgGrad)"/>
 
-    <!-- Minimalist Gundam V-Fin Crest (Top-Left, White) -->
+    <!-- Subtle Cyan Radar Sweep Wedge (Top-Right Quadrant) -->
+    <path d="M256,256 L256,80 A176,176 0 0,1 384,135 Z" fill="url(#sweepGrad)"/>
+
+    <!-- Outer Cyan Radar Ring (with gap at top-right sweep) -->
+    <circle cx="256" cy="256" r="174" fill="none" stroke="#22D3EE" stroke-width="14" stroke-linecap="round"
+            stroke-dasharray="940 160" stroke-dashoffset="-110"/>
+
+    <!-- Inner Cyan Radar Ring -->
+    <circle cx="256" cy="256" r="126" fill="none" stroke="#0891B2" stroke-width="9" stroke-linecap="round"
+            stroke-dasharray="680 120" stroke-dashoffset="-80" opacity="0.85"/>
+
+    <!-- Sweep Line -->
+    <line x1="344" y1="168" x2="384" y2="128" stroke="#67E8F9" stroke-width="8" stroke-linecap="round" opacity="0.95"/>
+
+    <!-- Crisp White Gundam V-Fin Crest -->
     <g fill="#FFFFFF">
-      <!-- Outer V-Fin Wings -->
-      <polygon points="154,196 52,88 154,148 256,88"/>
-      <!-- Center Crest Jewel -->
-      <polygon points="154,132 174,164 154,212 134,164"/>
+      <polygon points="256,246 184,182 256,216 328,182"/>
+      <polygon points="256,196 267,218 256,248 245,218"/>
     </g>
 
-    <!-- Minimalist Open Book (Bottom-Right, White) -->
-    <g fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
-      <!-- Left Page -->
-      <path d="M358,314 C336,304 306,304 282,314 L282,406 C306,396 336,396 358,406 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
-      <!-- Right Page -->
-      <path d="M358,314 C380,304 410,304 434,314 L434,406 C410,396 380,396 358,406 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10"/>
-      <!-- Center Spine Cutout -->
-      <line x1="358" y1="312" x2="358" y2="408" stroke="#0284C7" stroke-width="14"/>
-      <!-- Outer Book Cover Base -->
-      <path d="M266,326 L266,420 C296,410 330,412 358,424 C386,412 420,410 450,420 L450,326" stroke="#FFFFFF" stroke-width="16"/>
+    <!-- Crisp White Open Book Silhouette -->
+    <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Inner Pages -->
+      <path d="M196,232 L248,256 L248,322 L196,298 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4"/>
+      <path d="M316,232 L264,256 L264,322 L316,298 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4"/>
+      <!-- Outer Spine Cradle -->
+      <path d="M180,244 L180,312 L256,342 L332,312 L332,244" stroke="#FFFFFF" stroke-width="12"/>
     </g>
   </g>
 </svg>
