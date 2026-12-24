@@ -44,7 +44,7 @@
     "name": "Up-Next",
     "category": "modelkit",
     "url": "https://zh.up-next.com.hk/collections/model-kit/Bandai",
-    "selector": ".info",
+    "selector": ".title",
     "enabled": true
   },
   {
