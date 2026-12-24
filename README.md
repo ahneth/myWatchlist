@@ -1,4 +1,4 @@
-# myWatchlist (v2.2.5)
+# myWatchlist (v2.2.6)
 
 A flat, modular, zero-token GitHub Pages web app and GitHub Actions scraper that tracks new Gunpla model kits and bookstore/manga releases across your target stores.
 
