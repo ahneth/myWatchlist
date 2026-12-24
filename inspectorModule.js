@@ -9,21 +9,23 @@ let callbacks = {
  * Build a self-contained Pure-JS Bookmarklet that launches a floating
  * NextTrain-styled element picker on any live store page (including SPAs)
  * and sends the chosen URL + CSS selector directly back to myWatchlist.
+ *
+ * The entire JS body is wrapped with encodeURIComponent() so Chrome's URL
+ * parser never truncates the script at '#' characters in hex colors or hashes.
  */
 function buildBookmarkletCode() {
     const appBaseUrl = `${window.location.origin}${window.location.pathname}`;
 
     const fn = function (APP_URL) {
-        const BAR_ID = '__mw_picker_bar__';
-        const STYLE_ID = '__mw_picker_style__';
-        if (document.getElementById(BAR_ID)) {
-            document.getElementById(BAR_ID).remove();
-            const oldStyle = document.getElementById(STYLE_ID);
-            if (oldStyle) oldStyle.remove();
+        var BAR_ID = '__mw_picker_bar__';
+        var STYLE_ID = '__mw_picker_style__';
+
+        if (window.__mwPickerCleanup__) {
+            window.__mwPickerCleanup__();
             return;
         }
 
-        const style = document.createElement('style');
+        var style = document.createElement('style');
         style.id = STYLE_ID;
         style.textContent = [
             '.__mw_hi__{outline:2px solid #0284c7 !important;background:rgba(2,132,199,0.12) !important;}',
@@ -37,33 +39,35 @@ function buildBookmarkletCode() {
         ].join('');
         document.head.appendChild(style);
 
-        const bar = document.createElement('div');
+        var bar = document.createElement('div');
         bar.id = BAR_ID;
         bar.innerHTML =
-            '<div id="__mw_info__"><strong>myWatchlist Picker</strong> — Tap any product title on this page</div>' +
+            '<div id="__mw_info__"><strong>myWatchlist Picker</strong> \u2014 Tap any product title</div>' +
             '<div style="display:flex;gap:6px;align-items:center;">' +
             '<button id="__mw_copy__" class="mw_sec" style="display:none" type="button">Copy</button>' +
             '<button id="__mw_send__" class="mw_primary" style="display:none" type="button">Send to myWatchlist</button>' +
-            '<button id="__mw_close__" class="mw_close" type="button">✕</button>' +
+            '<button id="__mw_close__" class="mw_close" type="button">\u2715</button>' +
             '</div>';
         document.body.appendChild(bar);
 
-        let chosenSelector = '';
+        var chosenSelector = '';
 
         function clearMarks() {
-            document.querySelectorAll('.__mw_hi__,.__mw_sel__').forEach((el) => {
+            document.querySelectorAll('.__mw_hi__,.__mw_sel__').forEach(function (el) {
                 el.classList.remove('__mw_hi__', '__mw_sel__');
             });
         }
 
         function getSelector(el) {
-            let cur = el;
+            var cur = el;
             while (cur && cur !== document.body) {
                 if (typeof cur.className === 'string' && cur.className.trim()) {
-                    const cls = cur.className
+                    var cls = cur.className
                         .trim()
                         .split(/\s+/)
-                        .filter((c) => !c.startsWith('__mw_') && /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(c));
+                        .filter(function (c) {
+                            return c.indexOf('__mw_') !== 0 && /^[a-zA-Z_-][a-zA-Z0-9_-]*$/.test(c);
+                        });
                     if (cls.length > 0) {
                         return '.' + cls.slice(0, 3).join('.');
                     }
@@ -79,26 +83,28 @@ function buildBookmarkletCode() {
             e.stopPropagation();
 
             clearMarks();
-            const sel = getSelector(e.target);
+            var sel = getSelector(e.target);
             if (!sel) return;
             chosenSelector = sel;
 
-            let matches = [];
+            var matches = [];
             try {
-                matches = Array.from(document.querySelectorAll(sel));
-            } catch {
+                matches = Array.prototype.slice.call(document.querySelectorAll(sel));
+            } catch (err) {
                 matches = [];
             }
 
-            matches.forEach((m) => m.classList.add('__mw_hi__'));
+            matches.forEach(function (m) {
+                m.classList.add('__mw_hi__');
+            });
             e.target.classList.add('__mw_sel__');
 
-            const sample = (e.target.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 42);
-            const info = document.getElementById('__mw_info__');
+            var sample = (e.target.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 42);
+            var info = document.getElementById('__mw_info__');
             info.innerHTML =
-                '<code>' + sel.replace(/</g, '&lt;') + '</code> · ' +
+                '<code>' + sel.replace(/</g, '&lt;') + '</code> \u00b7 ' +
                 matches.length + ' match' + (matches.length === 1 ? '' : 'es') +
-                (sample ? ' · "' + sample.replace(/</g, '&lt;') + '"' : '');
+                (sample ? ' \u00b7 "' + sample.replace(/</g, '&lt;') + '"' : '');
 
             document.getElementById('__mw_copy__').style.display = 'inline-block';
             document.getElementById('__mw_send__').style.display = 'inline-block';
@@ -109,24 +115,32 @@ function buildBookmarkletCode() {
             document.removeEventListener('click', onClick, true);
             bar.remove();
             style.remove();
+            delete window.__mwPickerCleanup__;
         }
 
+        window.__mwPickerCleanup__ = cleanup;
         document.addEventListener('click', onClick, true);
 
         document.getElementById('__mw_close__').addEventListener('click', cleanup);
 
-        document.getElementById('__mw_copy__').addEventListener('click', () => {
+        var copyBtn = document.getElementById('__mw_copy__');
+        copyBtn.addEventListener('click', function () {
             if (!chosenSelector) return;
             if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(chosenSelector);
+                navigator.clipboard.writeText(chosenSelector).then(function () {
+                    copyBtn.textContent = 'Copied!';
+                    setTimeout(function () {
+                        copyBtn.textContent = 'Copy';
+                    }, 1200);
+                });
             } else {
                 window.prompt('Copy CSS selector:', chosenSelector);
             }
         });
 
-        document.getElementById('__mw_send__').addEventListener('click', () => {
+        document.getElementById('__mw_send__').addEventListener('click', function () {
             if (!chosenSelector) return;
-            const target =
+            var target =
                 APP_URL +
                 '#add?url=' +
                 encodeURIComponent(window.location.href) +
@@ -137,11 +151,8 @@ function buildBookmarkletCode() {
         });
     };
 
-    const compact = fn
-        .toString()
-        .replace(/\n\s*/g, ' ')
-        .replace(/\s{2,}/g, ' ');
-    return `javascript:(${compact})(${JSON.stringify(appBaseUrl)});`;
+    const rawJs = `(${fn.toString().replace(/\n\s*/g, ' ').replace(/\s{2,}/g, ' ')})(${JSON.stringify(appBaseUrl)});void(0);`;
+    return `javascript:${encodeURIComponent(rawJs)}`;
 }
 
 function parseHtmlSnippet(html) {
@@ -235,7 +246,7 @@ export function initInspectorModule(opts) {
     document.getElementById('btn-copy-bookmarklet').addEventListener('click', async () => {
         try {
             await copyToClipboard(bookmarkletCode);
-            showToast('Copied bookmarklet code! Save it as a browser bookmark URL.', 'success', 4200);
+            showToast('Copied bookmarklet code! Update your Inspect Tag bookmark URL.', 'success', 4200);
         } catch {
             showToast('Could not copy to clipboard.', 'error');
         }
