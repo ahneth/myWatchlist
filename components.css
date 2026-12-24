@@ -739,3 +739,51 @@ a.header-action-btn {
 .stat-run {
     border-left: 3px solid var(--live-green);
 }
+
+/* Stale Store Check Banner */
+.stale-banner {
+    padding: 8px 10px;
+    margin-bottom: 8px;
+}
+
+.stale-banner-head {
+    font-size: 0.76rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.stale-store-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.stale-store-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius-sm);
+    padding: 5px 8px;
+}
+
+.stale-store-info {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 0.78rem;
+}
+
+.stale-store-age {
+    font-size: 0.71rem;
+    color: var(--warning-text);
+    opacity: 0.9;
+}
+
+.stale-store-actions {
+    display: flex;
+    gap: 5px;
+}

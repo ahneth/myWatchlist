@@ -1,6 +1,6 @@
 import { getGitHubRepoUrls } from './config.js';
 import { initFeedModule, loadFeedData, populateStoreFilterDropdown, renderFeed } from './feedModule.js';
-import { initStoreManager, getStores, loadStores, prefillStoreForm } from './storeManager.js';
+import { initStoreManager, getStores, loadStores, prefillStoreForm, editStoreByName, deactivateStoreByName } from './storeManager.js';
 import { initInspectorModule } from './inspectorModule.js';
 import { showToast } from './utils.js';
 
@@ -64,7 +64,14 @@ async function bootstrap() {
     initHeaderControls();
 
     initFeedModule({
-        getStores
+        getStores,
+        onUpdateStaleStore: (storeName) => {
+            switchTab('stores');
+            editStoreByName(storeName);
+        },
+        onDeactivateStaleStore: (storeName) => {
+            deactivateStoreByName(storeName);
+        }
     });
 
     initStoreManager({

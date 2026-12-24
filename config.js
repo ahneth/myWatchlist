@@ -2,6 +2,8 @@ export const STORAGE_KEYS = {
     LOCAL_STORES_DRAFT: 'myWatchlist.storesDraft.v2'
 };
 
+export const STALE_DAYS_THRESHOLD = 14;
+
 export const DATA_FILES = {
     ITEMS: 'data.json',
     STORES: 'stores.json',

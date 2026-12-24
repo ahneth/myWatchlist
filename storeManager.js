@@ -280,3 +280,34 @@ export function initStoreManager(opts) {
         callbacks.onOpenInspector();
     });
 }
+
+export function editStoreByName(storeName) {
+    const index = stores.findIndex((s) => s.name === storeName);
+    if (index < 0) return false;
+    const store = stores[index];
+    document.getElementById('store-edit-index').value = String(index);
+    document.getElementById('store-name').value = store.name;
+    document.getElementById('store-category').value = store.category || 'bookstore';
+    document.getElementById('store-url').value = store.url;
+    document.getElementById('store-selector').value = store.selector;
+    document.getElementById('store-enabled').checked = store.enabled !== false;
+    document.getElementById('store-form-title').textContent = `Edit ${store.name}`;
+    document.getElementById('btn-submit-store').textContent = 'Update Store';
+    document.getElementById('btn-reset-store-form').classList.remove('hidden');
+    const selInput = document.getElementById('store-selector');
+    selInput.focus();
+    selInput.select();
+    return true;
+}
+
+export function deactivateStoreByName(storeName) {
+    const index = stores.findIndex((s) => s.name === storeName);
+    if (index < 0) return false;
+    const store = stores[index];
+    store.enabled = false;
+    setDirty(true);
+    renderStoresList();
+    callbacks.onStoresChanged(stores);
+    showToast(`Deactivated ${store.name}. Tap Copy JSON → Edit on GitHub in Stores to commit.`, 'info', 4200);
+    return true;
+}

@@ -1,4 +1,4 @@
-import { DATA_FILES } from './config.js';
+import { DATA_FILES, STALE_DAYS_THRESHOLD } from './config.js';
 import { escapeHtml, formatCaptureTime, showToast } from './utils.js';
 
 const UI_PREFS_KEY = 'myWatchlist.feedUiPrefs.v1';
@@ -7,6 +7,8 @@ let allItems = [];
 let runStatus = null;
 let activeCategory = 'all';
 let getStoresFn = () => [];
+let onUpdateStaleStoreFn = () => {};
+let onDeactivateStaleStoreFn = () => {};
 let uiPrefs = {
     showStats: true,
     showFilters: false
@@ -128,6 +130,76 @@ function updateStats(categoryMap) {
     }
 }
 
+
+function renderStaleStoresBanner() {
+    const banner = document.getElementById('stale-stores-banner');
+    if (!banner) return;
+
+    // Wait until data.json actually has items before flagging stale stores
+    if (allItems.length === 0) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+    }
+
+    const latestByStore = new Map();
+    allItems.forEach((item) => {
+        if (!item || !item.store || !item.dateFound) return;
+        const ts = new Date(item.dateFound).getTime();
+        if (Number.isNaN(ts)) return;
+        const prev = latestByStore.get(item.store);
+        if (prev === undefined || ts > prev) {
+            latestByStore.set(item.store, ts);
+        }
+    });
+
+    const now = Date.now();
+    const thresholdMs = STALE_DAYS_THRESHOLD * 24 * 60 * 60 * 1000;
+    const staleStores = [];
+
+    getStoresFn().forEach((store) => {
+        if (!store || store.enabled === false) return;
+        const lastTs = latestByStore.get(store.name);
+        if (lastTs === undefined) {
+            staleStores.push({ name: store.name, ageText: 'No items captured yet' });
+        } else if (now - lastTs >= thresholdMs) {
+            const days = Math.floor((now - lastTs) / (24 * 60 * 60 * 1000));
+            staleStores.push({ name: store.name, ageText: `Last new item ${days}d ago` });
+        }
+    });
+
+    if (staleStores.length === 0) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+        return;
+    }
+
+    const countLabel = staleStores.length === 1
+        ? '1 active store needs a check'
+        : `${staleStores.length} active stores need a check`;
+
+    const rowsHtml = staleStores.map((s) => `
+        <div class="stale-store-row">
+            <div class="stale-store-info">
+                <strong>${escapeHtml(s.name)}</strong>
+                <span class="stale-store-age">${escapeHtml(s.ageText)}</span>
+            </div>
+            <div class="stale-store-actions">
+                <button class="btn btn-secondary btn-xs" data-stale-action="update" data-store="${escapeHtml(s.name)}" type="button">Update Tag</button>
+                <button class="btn btn-danger-ghost btn-xs" data-stale-action="deactivate" data-store="${escapeHtml(s.name)}" type="button">Deactivate</button>
+            </div>
+        </div>
+    `).join('');
+
+    banner.innerHTML = `
+        <div class="stale-banner-head">
+            <span>&#9888; ${escapeHtml(countLabel)} (no new items for ${STALE_DAYS_THRESHOLD}+ days)</span>
+        </div>
+        <div class="stale-store-list">${rowsHtml}</div>
+    `;
+    banner.classList.remove('hidden');
+}
+
 export function renderFeed() {
     const storeFilter = document.getElementById('store-select').value;
     const searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
@@ -138,6 +210,7 @@ export function renderFeed() {
     const categoryMap = getStoreCategoryMap();
     updateStats(categoryMap);
     updateActiveFilterIndicator();
+    renderStaleStoresBanner();
 
     const filtered = allItems.filter((item) => {
         const itemCategory = categoryMap[item.store] || 'bookstore';
@@ -235,8 +308,24 @@ export async function loadFeedData(showFeedback = false) {
     }
 }
 
-export function initFeedModule({ getStores }) {
+export function initFeedModule({ getStores, onUpdateStaleStore, onDeactivateStaleStore }) {
     getStoresFn = getStores;
+    if (onUpdateStaleStore) onUpdateStaleStoreFn = onUpdateStaleStore;
+    if (onDeactivateStaleStore) onDeactivateStaleStoreFn = onDeactivateStaleStore;
+
+    const staleBanner = document.getElementById('stale-stores-banner');
+    if (staleBanner) {
+        staleBanner.addEventListener('click', (event) => {
+            const btn = event.target.closest('button[data-stale-action]');
+            if (!btn) return;
+            const storeName = btn.dataset.store || '';
+            if (btn.dataset.staleAction === 'update') {
+                onUpdateStaleStoreFn(storeName);
+            } else if (btn.dataset.staleAction === 'deactivate') {
+                onDeactivateStaleStoreFn(storeName);
+            }
+        });
+    }
     loadUiPrefs();
     applyPanelVisibility();
 
